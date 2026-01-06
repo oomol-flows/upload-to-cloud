@@ -89,7 +89,6 @@ interface CompleteMultipartUploadResponse {
  */
 class MultipartUploader {
     private file: File;
-    private fileSuffix: string;
     private apiBaseUrl: string;
     private authToken?: string;
     private onProgress?: (progress: UploadProgress) => void;
@@ -100,7 +99,6 @@ class MultipartUploader {
         onProgress?: (progress: UploadProgress) => void,
     ) {
         this.file = file;
-        this.fileSuffix = this.getFileSuffix(file.name);
         this.apiBaseUrl = "https://fusion-api.oomol.com";
         this.authToken = authToken;
         this.onProgress = onProgress;
@@ -109,14 +107,6 @@ class MultipartUploader {
         if (file.size > 500 * 1024 * 1024) {
             throw new Error(UploadError.FILE_TOO_LARGE);
         }
-    }
-
-    /**
-     * 获取文件后缀
-     */
-    private getFileSuffix(fileName: string): string {
-        const parts = fileName.split(".");
-        return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : "txt";
     }
 
     /**
@@ -262,7 +252,7 @@ class MultipartUploader {
         try {
             // 1. 创建分段上传
             const createResponse = await this.makeRequest("file-upload/action/create-multipart-upload", {
-                fileSuffix: this.fileSuffix,
+                filename: this.file.name,
                 fileSize: this.file.size,
             });
 
@@ -325,7 +315,7 @@ class MultipartUploader {
 // 单文件上传函数
 async function uploadFile(
   fileData: Buffer,
-  filename: string,
+  fileSuffix: string,
   uploadUrl: string,
   fields: Record<string, string>,
   onProgress: (progress: number) => void,
@@ -345,7 +335,7 @@ async function uploadFile(
       const fileBlob = new Blob([new Uint8Array(fileData)], { type: "application/octet-stream" });
 
       // 添加文件到FormData
-      formData.append("file", fileBlob, filename);
+      formData.append("file", fileBlob, fileSuffix);
 
       const response = await fetch(uploadUrl, {
         method: "POST",
@@ -490,10 +480,9 @@ export default async function (
 
       // Step 2: 读取文件并上传到云存储
       const fileBuffer = fs.readFileSync(filePath);
-      const filename = path.basename(filePath);
 
       // 上传文件
-      await uploadFile(fileBuffer, filename, uploadURL, fields, updateProgress);
+      await uploadFile(fileBuffer, fileExtension, uploadURL, fields, updateProgress);
 
       context.reportProgress(100);
 

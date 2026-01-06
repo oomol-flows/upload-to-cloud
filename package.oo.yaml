@@ -11,3 +11,5 @@ icon: ./icon.png
 description: "%key%"
 repository: https://github.com/oomol-flows/upload-to-cloud.git
 releaseNotes: support large file
+dependencies:
+  oomol-preview: 0.1.1
